@@ -329,6 +329,18 @@ export function OverviewSection({
             />
           </label>
 
+          <label className="block space-y-1.5 md:col-span-2 lg:col-span-3">
+            <span className="text-xs font-semibold text-slate-700">
+              Закреплённый Docker-образ LiteLLM (не используйте плавающий тег main-stable)
+            </span>
+            <input
+              type="text"
+              value={server.litellmImageTag}
+              onChange={(e) => onUpdateServer({ litellmImageTag: e.target.value.trim() })}
+              className="w-full rounded-lg border border-[#E2E6EC] px-3 py-2 font-mono text-sm text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/15"
+            />
+          </label>
+
           <label className="block space-y-1.5">
             <span className="text-xs font-semibold text-slate-700">Локальный порт (127.0.0.1)</span>
             <input

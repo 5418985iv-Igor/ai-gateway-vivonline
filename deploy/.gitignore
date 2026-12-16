@@ -7,5 +7,6 @@
 .htpasswd*
 backups/
 *.sql
+*.sql.gz
 *.dump
 *.log

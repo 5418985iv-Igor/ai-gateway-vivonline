@@ -61,7 +61,15 @@ function enforceComplianceMigration(state: GatewayState): GatewayState {
     };
   });
 
-  return { ...state, providers, projects };
+  const floatingTagPattern = /:(main-stable|main-latest|latest)$/;
+  const server: ServerSettings = floatingTagPattern.test(state.server.litellmImageTag)
+    ? {
+        ...state.server,
+        litellmImageTag: DEFAULT_GATEWAY_STATE.server.litellmImageTag,
+      }
+    : state.server;
+
+  return { ...state, server, providers, projects };
 }
 
 function loadInitialState(): GatewayState {
