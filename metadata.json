@@ -1,0 +1,6 @@
+{
+  "name": "AI Gateway — vivonline.ru",
+  "description": "Инфраструктура корпоративного AI Gateway на базе LiteLLM Proxy, Docker Compose, PostgreSQL и Nginx HTTPS для ai-gateway.vivonline.ru",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

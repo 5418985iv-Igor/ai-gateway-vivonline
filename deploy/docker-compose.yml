@@ -1,0 +1,115 @@
+# Имя стека изолирует контейнеры, тома и сети от остальных проектов на VDS
+name: vivonline-ai-gateway
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ai-gateway-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-litellm}
+      POSTGRES_USER: ${POSTGRES_USER:-litellm}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Задайте POSTGRES_PASSWORD в .env}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - ai_gateway_pgdata:/var/lib/postgresql/data
+    networks:
+      - ai_gateway_internal
+    # Внимание: порты НЕ публикуются наружу (ни на 0.0.0.0, ни на 127.0.0.1).
+    # Доступ к PostgreSQL возможен только из контейнера litellm внутри ai_gateway_internal.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-litellm} -d ${POSTGRES_DB:-litellm}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+    security_opt:
+      - no-new-privileges:true
+
+  litellm:
+    # После первичного теста рекомендуется зафиксировать конкретный релизный тег,
+    # например: ghcr.io/berriai/litellm-database:main-v1.x.x-stable
+    image: ghcr.io/berriai/litellm-database:main-stable
+    container_name: ai-gateway-litellm
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command:
+      - "--config"
+      - "/app/config.yaml"
+      - "--port"
+      - "4000"
+      - "--num_workers"
+      - "${LITELLM_WORKERS:-2}"
+    # Публикуется СТРОГО на loopback-интерфейс хоста.
+    # Внешний доступ идёт только через Nginx HTTPS (ai-gateway.vivonline.ru).
+    ports:
+      - "127.0.0.1:${LITELLM_HOST_PORT:-4000}:4000"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-litellm}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-litellm}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?Задайте LITELLM_MASTER_KEY в .env}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?Задайте LITELLM_SALT_KEY в .env}
+      STORE_MODEL_IN_DB: "True"
+      UI_USERNAME: ${UI_USERNAME:-admin}
+      UI_PASSWORD: ${UI_PASSWORD:?Задайте UI_PASSWORD в .env}
+      # Ключи провайдеров (оставьте пустым для отключения провайдера)
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      # OPENAI_API_KEY: ${OPENAI_API_KEY:-}  # временно отключён (территориальные ограничения)
+      # Минимизация логов — без трассировки содержимого запросов
+      LITELLM_LOG: ${LITELLM_LOG:-ERROR}
+      SEPARATE_HEALTH_APP: "1"
+      SEPARATE_HEALTH_PORT: "4001"
+      TZ: Europe/Moscow
+    volumes:
+      - ./litellm_config.yaml:/app/config.yaml:ro
+    networks:
+      - ai_gateway_internal
+      - ai_gateway_egress
+    healthcheck:
+      test:
+        - "CMD"
+        - "python3"
+        - "-c"
+        - "import urllib.request, sys; r = urllib.request.urlopen('http://127.0.0.1:4001/health/liveliness', timeout=4); sys.exit(0 if r.status == 200 else 1)"
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "5"
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  # Полностью изолированная внутренняя сеть без выхода во внешний мир
+  ai_gateway_internal:
+    name: vivonline_ai_gateway_internal
+    driver: bridge
+    internal: true
+  # Сеть для исходящих HTTPS-запросов LiteLLM к провайдерам (DeepSeek, OpenAI и др.)
+  ai_gateway_egress:
+    name: vivonline_ai_gateway_egress
+    driver: bridge
+
+volumes:
+  ai_gateway_pgdata:
+    name: vivonline_ai_gateway_pgdata
