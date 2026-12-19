@@ -142,9 +142,8 @@ export const DEFAULT_GATEWAY_STATE: GatewayState = {
       type: 'openai',
       envVar: 'OPENAI_API_KEY',
       apiBase: 'https://api.openai.com/v1',
-      enabled: false,
-      hidden: true,
-      description: 'Временно отключён для соблюдения территориальных ограничений.',
+      enabled: true,
+      description: 'Модели GPT-4o, GPT-4o mini и эмбеддинги с официальным API OpenAI.',
       models: [
         {
           id: 'oai-4o',
@@ -152,7 +151,7 @@ export const DEFAULT_GATEWAY_STATE: GatewayState = {
           alias: 'gpt-4o',
           label: 'GPT-4o',
           contextWindow: '128K',
-          enabled: false,
+          enabled: true,
         },
         {
           id: 'oai-4o-mini',
@@ -160,7 +159,7 @@ export const DEFAULT_GATEWAY_STATE: GatewayState = {
           alias: 'gpt-4o-mini',
           label: 'GPT-4o mini',
           contextWindow: '128K',
-          enabled: false,
+          enabled: true,
         },
         {
           id: 'oai-embed',
@@ -168,7 +167,7 @@ export const DEFAULT_GATEWAY_STATE: GatewayState = {
           alias: 'text-embedding-3-small',
           label: 'Text Embedding 3 Small',
           contextWindow: '8K',
-          enabled: false,
+          enabled: true,
         },
       ],
     },

@@ -6,7 +6,7 @@
 
 1. Базовый URL (OpenAI-совместимый): `https://ai-gateway.vivonline.ru/v1`
 2. Авторизация: заголовок `Authorization: Bearer <виртуальный_ключ_проекта>`
-3. **Запрещено** использовать `LITELLM_MASTER_KEY` или ключ `DEEPSEEK_API_KEY` в клиентских приложениях.
+3. **Запрещено** использовать `LITELLM_MASTER_KEY`, `DEEPSEEK_API_KEY` или `OPENAI_API_KEY` в клиентских приложениях.
 4. Приложения указывают **только модельный алиас** своего проекта (например, `secretary-model`), а не реальное имя модели провайдера.
 5. Смена реальной модели или провайдера выполняется на стороне шлюза в `litellm_config.yaml` без изменения кода клиентов.
 
@@ -18,7 +18,7 @@
 | Документы | `corp-documents` | `documents-model` | `deepseek/deepseek-chat` | $100 / 30d | 90 / 200,000 |
 | Аналитика | `corp-analytics` | `analytics-model` | `deepseek/deepseek-reasoner` | $150 / 30d | 40 / 150,000 |
 
-Активный внешний провайдер на текущем этапе: **DeepSeek** (`https://api.deepseek.com`). OpenAI отключён.
+Активные внешние провайдеры: **DeepSeek** (`https://api.deepseek.com`) и **OpenAI** (`https://api.openai.com/v1`, прямые алиасы `gpt-4o`, `gpt-4o-mini`, `text-embedding-3-small`).
 
 ## 3. Как подключить новое приложение
 
@@ -135,4 +135,4 @@ curl -N https://ai-gateway.vivonline.ru/v1/chat/completions \
 
 - Шлюз настроен так, чтобы не сохранять тексты запросов и ответов в `LiteLLM_SpendLogs` (`store_prompts_in_spend_logs: false`), не отправлять их в stdout/внешние коллбеки (`turn_off_message_logging: true`, `set_verbose: false`) и не писать ошибки в `LiteLLM_ErrorLogs` (`disable_error_logs: true`).
 - В PostgreSQL сохраняются метаданные биллинга (модель, токены, стоимость, задержка, хэш ключа, проект).
-- Сами запросы передаются во внешний API **DeepSeek** (`https://api.deepseek.com`) и обрабатываются по его политике конфиденциальности.
+- Сами запросы передаются во внешние API провайдеров (**DeepSeek** `https://api.deepseek.com` или **OpenAI** `https://api.openai.com/v1` в зависимости от маршрута модели) и обрабатываются по их политикам конфиденциальности.

@@ -56,33 +56,26 @@ model_list:
       timeout: 120
       max_retries: 2
 
-  # Провайдер «OpenAI» временно отключён (соблюдение территориальных ограничений).
+  - model_name: gpt-4o
+    litellm_params:
+      model: openai/gpt-4o
+      api_key: os.environ/OPENAI_API_KEY
+      timeout: 90
+      max_retries: 2
 
-  # Конфигурация сохранена для возможного включения в будущем:
+  - model_name: gpt-4o-mini
+    litellm_params:
+      model: openai/gpt-4o-mini
+      api_key: os.environ/OPENAI_API_KEY
+      timeout: 90
+      max_retries: 2
 
-  # - model_name: gpt-4o
-
-  #   litellm_params:
-
-  #     model: openai/gpt-4o
-
-  #     api_key: os.environ/OPENAI_API_KEY
-
-  # - model_name: gpt-4o-mini
-
-  #   litellm_params:
-
-  #     model: openai/gpt-4o-mini
-
-  #     api_key: os.environ/OPENAI_API_KEY
-
-  # - model_name: text-embedding-3-small
-
-  #   litellm_params:
-
-  #     model: openai/text-embedding-3-small
-
-  #     api_key: os.environ/OPENAI_API_KEY
+  - model_name: text-embedding-3-small
+    litellm_params:
+      model: openai/text-embedding-3-small
+      api_key: os.environ/OPENAI_API_KEY
+      timeout: 90
+      max_retries: 2
 
 router_settings:
   routing_strategy: simple-shuffle
@@ -90,7 +83,7 @@ router_settings:
   timeout: 120
   allowed_fails: 3
   cooldown_time: 60
-  # Автоматическое переключение на резервную модель при сбое (сейчас оба маршрута — DeepSeek)
+  # Автоматическое переключение на резервную модель при сбое
   fallbacks:
     - documents-model: ["deepseek-reasoner"]
     - analytics-model: ["deepseek-chat"]

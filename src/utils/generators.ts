@@ -138,7 +138,7 @@ networks:
     name: ${netPrefix}_internal
     driver: bridge
     internal: true
-  # Сеть для исходящих HTTPS-запросов LiteLLM к провайдерам (DeepSeek и др.)
+  # Сеть для исходящих HTTPS-запросов LiteLLM к провайдерам (DeepSeek, OpenAI и др.)
   ai_gateway_egress:
     name: ${netPrefix}_egress
     driver: bridge
@@ -230,7 +230,7 @@ export function generateLitellmConfig(state: GatewayState): string {
 
   const fallbacksBlock =
     fallbackLines.length > 0
-      ? `  # Автоматическое переключение на резервную модель при сбое (сейчас оба маршрута — DeepSeek)\n  fallbacks:\n${fallbackLines.join('\n')}`
+      ? `  # Автоматическое переключение на резервную модель при сбое\n  fallbacks:\n${fallbackLines.join('\n')}`
       : '  fallbacks: []';
 
   return `# Конфигурация LiteLLM Proxy для ${server.domain}
@@ -1266,7 +1266,7 @@ export function generateIntegrationDoc(state: GatewayState): string {
 
 1. Базовый URL (OpenAI-совместимый): \`https://${server.domain}/v1\`
 2. Авторизация: заголовок \`Authorization: Bearer <виртуальный_ключ_проекта>\`
-3. **Запрещено** использовать \`LITELLM_MASTER_KEY\` или ключ \`DEEPSEEK_API_KEY\` в клиентских приложениях.
+3. **Запрещено** использовать \`LITELLM_MASTER_KEY\`, \`DEEPSEEK_API_KEY\` или \`OPENAI_API_KEY\` в клиентских приложениях.
 4. Приложения указывают **только модельный алиас** своего проекта (например, \`${sampleAlias}\`), а не реальное имя модели провайдера.
 5. Смена реальной модели или провайдера выполняется на стороне шлюза в \`litellm_config.yaml\` без изменения кода клиентов.
 
@@ -1276,7 +1276,7 @@ export function generateIntegrationDoc(state: GatewayState): string {
 | --- | --- | --- | --- | --- | --- |
 ${projectRows || '| — | — | — | — | — | — |'}
 
-Активный внешний провайдер на текущем этапе: **DeepSeek** (\`https://api.deepseek.com\`). OpenAI отключён.
+Активные внешние провайдеры: **DeepSeek** (\`https://api.deepseek.com\`) и **OpenAI** (\`https://api.openai.com/v1\`, прямые алиасы \`gpt-4o\`, \`gpt-4o-mini\`, \`text-embedding-3-small\`).
 
 ## 3. Как подключить новое приложение
 
@@ -1393,7 +1393,7 @@ curl -N https://${server.domain}/v1/chat/completions \\
 
 - Шлюз настроен так, чтобы не сохранять тексты запросов и ответов в \`LiteLLM_SpendLogs\` (\`store_prompts_in_spend_logs: false\`), не отправлять их в stdout/внешние коллбеки (\`turn_off_message_logging: true\`, \`set_verbose: false\`) и не писать ошибки в \`LiteLLM_ErrorLogs\` (\`disable_error_logs: true\`).
 - В PostgreSQL сохраняются метаданные биллинга (модель, токены, стоимость, задержка, хэш ключа, проект).
-- Сами запросы передаются во внешний API **DeepSeek** (\`https://api.deepseek.com\`) и обрабатываются по его политике конфиденциальности.
+- Сами запросы передаются во внешние API провайдеров (**DeepSeek** \`https://api.deepseek.com\` или **OpenAI** \`https://api.openai.com/v1\` в зависимости от маршрута модели) и обрабатываются по их политикам конфиденциальности.
 `;
 }
 
@@ -1462,7 +1462,7 @@ curl -fsS https://${server.domain}/v1/models \\
 | \`401\` | Неверный, отсутствующий или отозванный виртуальный ключ |
 | \`403\` | Ключу не разрешена запрошенная модель или IP не в allowlist |
 | \`429\` | Превышен лимит Nginx (\`limit_req\`/\`limit_conn\`) или RPM/TPM/бюджет ключа |
-| \`502 / 504\` | Недоступность или таймаут провайдера (DeepSeek) |
+| \`502 / 504\` | Недоступность или таймаут провайдера (DeepSeek / OpenAI) |
 
 ## 4. Административные эндпоинты (рекомендуется вызывать локально на сервере через \`127.0.0.1:${server.hostPort}\`)
 
@@ -1505,7 +1505,7 @@ export function generateReadme(state: GatewayState): string {
 ## 1. Состав архива \`deploy/\`
 
 - \`docker-compose.yml\` — стек \`${stackName}\` (PostgreSQL в \`internal: true\`, LiteLLM на \`127.0.0.1:${server.hostPort}\`).
-- \`litellm_config.yaml\` — алиасы моделей, DeepSeek-маршруты (OpenAI отключён), fallback и настройки приватности.
+- \`litellm_config.yaml\` — алиасы моделей, маршруты DeepSeek и OpenAI, fallback и настройки приватности.
 - \`.env.example\` — безопасный шаблон переменных окружения без реальных секретов.
 - \`.gitignore\` — защита от случайного коммита \`.env\`, сертификатов и дампов БД.
 - \`nginx/${server.domain}.conf\` — HTTPS reverse proxy, rate limit, защита админки и безопасный формат логов.
@@ -1520,7 +1520,7 @@ export function generateReadme(state: GatewayState): string {
 
 - \`${stackName}\` — отдельное имя Docker Compose стека; все команды ограничены \`-p ${stackName} -f docker-compose.yml\`.
 - \`${stackName.replace(/-/g, '_')}_internal\` (\`internal: true\`) — изолированная сеть для PostgreSQL без интернета и без проброшенных портов.
-- \`${stackName.replace(/-/g, '_')}_egress\` — сеть исходящих HTTPS-запросов LiteLLM к провайдеру (DeepSeek).
+- \`${stackName.replace(/-/g, '_')}_egress\` — сеть исходящих HTTPS-запросов LiteLLM к провайдерам (DeepSeek, OpenAI и др.).
 - \`127.0.0.1:${server.hostPort}\` — LiteLLM Proxy слушает только loopback; внешний доступ — только через Nginx HTTPS.
 - \`healthcheck\` проверяет основной процесс \`http://127.0.0.1:4000/health/liveliness\` (переменные \`SEPARATE_HEALTH_APP\` и \`SEPARATE_HEALTH_PORT\` не используются, чтобы исключить ложный \`200 OK\` при зависании основного процесса).
 
@@ -1552,7 +1552,7 @@ echo "sk-$(openssl rand -hex 24)" # LITELLM_MASTER_KEY
 echo "sk-$(openssl rand -hex 24)" # LITELLM_SALT_KEY (не менять после первого запуска!)
 \`\`\`
 
-Заполните \`DEEPSEEK_API_KEY\` в \`.env\`. **Не устанавливайте** \`LITELLM_LOG=DEBUG\` в продакшене. Никогда не коммитьте \`.env\` в Git.
+Заполните \`DEEPSEEK_API_KEY\` и/или \`OPENAI_API_KEY\` в \`.env\`. **Не устанавливайте** \`LITELLM_LOG=DEBUG\` в продакшене. Никогда не коммитьте \`.env\` в Git.
 
 ## 5. Запуск Docker-стека
 
@@ -1674,7 +1674,7 @@ export function generateAllFiles(state: GatewayState): GeneratedFile[] {
     {
       path: 'litellm_config.yaml',
       language: 'yaml',
-      summary: 'Алиасы проектов, DeepSeek-маршруты (OpenAI выключен), fallback и приватные логи.',
+      summary: 'Алиасы проектов, маршруты DeepSeek и OpenAI, fallback и приватные логи.',
       content: generateLitellmConfig(state),
     },
     {

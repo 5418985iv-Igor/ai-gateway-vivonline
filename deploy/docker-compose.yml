@@ -64,7 +64,7 @@ services:
       UI_PASSWORD: ${UI_PASSWORD:?Задайте UI_PASSWORD в .env}
       # API-ключи провайдеров (передаются только из .env)
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
-      # OPENAI_API_KEY: ${OPENAI_API_KEY:-}  # временно отключён (территориальные ограничения)
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       # НЕ используйте DEBUG в продакшене: DEBUG может писать тела запросов/ответов в stdout!
       LITELLM_LOG: ${LITELLM_LOG:-ERROR}
       TZ: Europe/Moscow
@@ -105,7 +105,7 @@ networks:
     name: vivonline_ai_gateway_internal
     driver: bridge
     internal: true
-  # Сеть для исходящих HTTPS-запросов LiteLLM к провайдерам (DeepSeek и др.)
+  # Сеть для исходящих HTTPS-запросов LiteLLM к провайдерам (DeepSeek, OpenAI и др.)
   ai_gateway_egress:
     name: vivonline_ai_gateway_egress
     driver: bridge

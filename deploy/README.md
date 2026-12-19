@@ -5,7 +5,7 @@
 ## 1. Состав архива `deploy/`
 
 - `docker-compose.yml` — стек `vivonline-ai-gateway` (PostgreSQL в `internal: true`, LiteLLM на `127.0.0.1:4000`).
-- `litellm_config.yaml` — алиасы моделей, DeepSeek-маршруты (OpenAI отключён), fallback и настройки приватности.
+- `litellm_config.yaml` — алиасы моделей, маршруты DeepSeek и OpenAI, fallback и настройки приватности.
 - `.env.example` — безопасный шаблон переменных окружения без реальных секретов.
 - `.gitignore` — защита от случайного коммита `.env`, сертификатов и дампов БД.
 - `nginx/ai-gateway.vivonline.ru.conf` — HTTPS reverse proxy, rate limit, защита админки и безопасный формат логов.
@@ -20,7 +20,7 @@
 
 - `vivonline-ai-gateway` — отдельное имя Docker Compose стека; все команды ограничены `-p vivonline-ai-gateway -f docker-compose.yml`.
 - `vivonline_ai_gateway_internal` (`internal: true`) — изолированная сеть для PostgreSQL без интернета и без проброшенных портов.
-- `vivonline_ai_gateway_egress` — сеть исходящих HTTPS-запросов LiteLLM к провайдеру (DeepSeek).
+- `vivonline_ai_gateway_egress` — сеть исходящих HTTPS-запросов LiteLLM к провайдерам (DeepSeek, OpenAI и др.).
 - `127.0.0.1:4000` — LiteLLM Proxy слушает только loopback; внешний доступ — только через Nginx HTTPS.
 - `healthcheck` проверяет основной процесс `http://127.0.0.1:4000/health/liveliness` (переменные `SEPARATE_HEALTH_APP` и `SEPARATE_HEALTH_PORT` не используются, чтобы исключить ложный `200 OK` при зависании основного процесса).
 
@@ -52,7 +52,7 @@ echo "sk-$(openssl rand -hex 24)" # LITELLM_MASTER_KEY
 echo "sk-$(openssl rand -hex 24)" # LITELLM_SALT_KEY (не менять после первого запуска!)
 ```
 
-Заполните `DEEPSEEK_API_KEY` в `.env`. **Не устанавливайте** `LITELLM_LOG=DEBUG` в продакшене. Никогда не коммитьте `.env` в Git.
+Заполните `DEEPSEEK_API_KEY` и/или `OPENAI_API_KEY` в `.env`. **Не устанавливайте** `LITELLM_LOG=DEBUG` в продакшене. Никогда не коммитьте `.env` в Git.
 
 ## 5. Запуск Docker-стека
 

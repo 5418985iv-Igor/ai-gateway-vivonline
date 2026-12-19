@@ -44,7 +44,7 @@ export function SecurityGuideSection({
       num: '02',
       title: 'Подготовка переменных окружения и секретов',
       desc: 'Скопируйте .env.example в .env, ограничьте права доступа и заполните сгенерированные ключи. LITELLM_SALT_KEY сохраните отдельно и не меняйте после первого запуска.',
-      code: `cp .env.example .env\nchmod 600 .env\n\n# Сгенерируйте секреты (hex-символы безопасны для DATABASE_URL):\nopenssl rand -hex 24              # для POSTGRES_PASSWORD и UI_PASSWORD\necho "sk-$(openssl rand -hex 24)" # для LITELLM_MASTER_KEY\necho "sk-$(openssl rand -hex 24)" # для LITELLM_SALT_KEY\n\nnano .env   # вставьте DEEPSEEK_API_KEY и сгенерированные секреты`,
+      code: `cp .env.example .env\nchmod 600 .env\n\n# Сгенерируйте секреты (hex-символы безопасны для DATABASE_URL):\nopenssl rand -hex 24              # для POSTGRES_PASSWORD и UI_PASSWORD\necho "sk-$(openssl rand -hex 24)" # для LITELLM_MASTER_KEY\necho "sk-$(openssl rand -hex 24)" # для LITELLM_SALT_KEY\n\nnano .env   # вставьте DEEPSEEK_API_KEY, OPENAI_API_KEY и сгенерированные секреты`,
     },
     {
       num: '03',

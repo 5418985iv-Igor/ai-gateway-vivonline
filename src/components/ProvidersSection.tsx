@@ -92,7 +92,7 @@ export function ProvidersSection({
             Провайдеры и модели
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-600">
-            Активный провайдер — DeepSeek. Любого провайдера можно отключить или добавить нового — маршруты автоматически обновятся в <span className="font-mono text-xs">litellm_config.yaml</span>.
+            Активные провайдеры — DeepSeek и OpenAI. Любого провайдера можно отключить или добавить нового — маршруты автоматически обновятся в <span className="font-mono text-xs">litellm_config.yaml</span>.
           </p>
         </div>
         <button

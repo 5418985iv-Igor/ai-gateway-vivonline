@@ -28,36 +28,14 @@ const SECTION_LABELS: Record<NavSection, string> = {
 };
 
 function enforceComplianceMigration(state: GatewayState): GatewayState {
-  const hiddenIds = new Set(['openai']);
   const providers = state.providers.map((p) => {
-    if (!hiddenIds.has(p.id)) return p;
+    if (p.id !== 'openai' || !p.hidden) return p;
     return {
       ...p,
-      enabled: false,
-      hidden: true,
-      description: 'Временно отключён для соблюдения территориальных ограничений.',
-      models: p.models.map((m) => ({ ...m, enabled: false })),
-    };
-  });
-
-  const hiddenAliases = new Set(
-    providers
-      .filter((p) => p.hidden)
-      .flatMap((p) => p.models.map((m) => m.alias)),
-  );
-
-  const projects = state.projects.map((proj) => {
-    const usesHiddenPrimary =
-      hiddenIds.has(proj.primaryProviderId) || proj.primaryModel.startsWith('openai/');
-    const fallbackModel =
-      proj.modelAlias === 'analytics-model'
-        ? 'deepseek/deepseek-reasoner'
-        : 'deepseek/deepseek-chat';
-    return {
-      ...proj,
-      primaryProviderId: usesHiddenPrimary ? 'deepseek' : proj.primaryProviderId,
-      primaryModel: usesHiddenPrimary ? fallbackModel : proj.primaryModel,
-      fallbackAlias: hiddenAliases.has(proj.fallbackAlias) ? '' : proj.fallbackAlias,
+      hidden: false,
+      enabled: true,
+      description: 'Модели GPT-4o, GPT-4o mini и эмбеддинги с официальным API OpenAI.',
+      models: p.models.map((m) => ({ ...m, enabled: true })),
     };
   });
 
@@ -69,7 +47,7 @@ function enforceComplianceMigration(state: GatewayState): GatewayState {
       }
     : state.server;
 
-  return { ...state, server, providers, projects };
+  return { ...state, server, providers };
 }
 
 function loadInitialState(): GatewayState {
