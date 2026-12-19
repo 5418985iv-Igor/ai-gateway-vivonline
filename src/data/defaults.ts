@@ -97,7 +97,7 @@ export const DEFAULT_GATEWAY_STATE: GatewayState = {
     nginxRateLimitRps: 20,
     nginxBurst: 40,
     maxBodySizeMb: 25,
-    adminAllowedIps: '127.0.0.1',
+    adminAllowedIps: '176.215.1.114',
     clientAllowedIps: '',
     enableBasicAuth: true,
     logLevel: 'ERROR',

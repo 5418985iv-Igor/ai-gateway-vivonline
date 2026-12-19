@@ -507,16 +507,45 @@ ${clientAllowBlock}        limit_req zone=ai_gw_api_limit burst=${server.nginxBu
         proxy_read_timeout 300s;
     }
 
-    # 3. Защищённая административная панель и служебные маршруты управления
-    # Доступ ТОЛЬКО с разрешённых IP/VPN + Basic Auth поверх авторизации LiteLLM.
-    # Заголовок Authorization проходит через $ai_gw_upstream_auth: Basic Auth от Nginx не передаётся в LiteLLM,
-    # а Bearer-токен (если используется) сохраняется.
-    # Примечание: /health/liveliness перехватывается точным правилом выше и доступен без авторизации;
-    # /health/readiness и /health намеренно остаются закрытыми.
-    location ~ ^/(ui|v2|login|logout|litellm-asset-prefix|_next|key|team|user|model|global|spend|customer|health|metrics|organization|credentials|budget|audit|config|sso|routes|cache|settings|tag|guardrails|utils|prompt|fine_tuning|eval|logs|openapi\\.json|docs|redoc)(?:$|/) {
+    # Статические ресурсы LiteLLM UI
+    location ^~ /litellm-asset-prefix/ {
+        proxy_pass http://vivonline_litellm_backend;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+        proxy_read_timeout 120s;
+    }
+
+    # Редирект /ui -> /ui/
+    location = /ui {
+        return 301 /ui/;
+    }
+
+    # 3. Интерфейс LiteLLM: Basic Auth Nginx (учётные данные Basic Auth не передаются в LiteLLM)
+    location ^~ /ui/ {${basicAuthBlock}
+        limit_req zone=ai_gw_admin_limit burst=10 nodelay;
+        limit_req_status 429;
+
+        proxy_pass http://vivonline_litellm_backend;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Port $server_port;
+        proxy_set_header X-Request-ID $request_id;
+        proxy_set_header Authorization "";
+        proxy_read_timeout 120s;
+    }
+
+    # 4. Административные API и служебные эндпоинты UI (включая /public/* для формы Add Model и /get_image для логотипа).
+    # Доступ только с доверенного IP; через $ai_gw_upstream_auth передаётся только Authorization: Bearer.
+    location ~ ^/(management/v1|api/plugins|litellm|v2|public|model_group|model_hub|provider|get_image|key|team|user|model|global|spend|customer|health|metrics|organization|credentials|budget|audit|config|sso|routes|cache|settings|tag|guardrails|utils|prompt|fine_tuning|eval|logs|openapi\\.json|docs|redoc)(?:$|/) {
 ${adminAllowBlock}
         deny all;
-${basicAuthBlock}
+
         limit_req zone=ai_gw_admin_limit burst=10 nodelay;
         limit_req_status 429;
 
@@ -536,7 +565,7 @@ ${basicAuthBlock}
         proxy_read_timeout 120s;
     }
 
-    # 4. Закрыть всё остальное (принцип fail-closed)
+    # 5. Закрыть всё остальное (принцип fail-closed)
     location / {
         return 404;
     }
@@ -1427,7 +1456,9 @@ export function generateApiReferenceDoc(state: GatewayState): string {
 | --- | --- | --- | --- |
 | \`GET /health/liveliness\` | Публичный | Не требуется | Лёгкая проверка активности процесса LiteLLM (без БД и LLM) |
 | \`/v1/*\` | Публичный (или allowlist IP РФ) | \`Authorization: Bearer <virtual_key>\` | OpenAI-совместимый API для клиентских приложений |
-| \`/ui\`, \`/v2\`, \`/login\`, \`/logout\`, \`/litellm-asset-prefix/*\`, \`/_next/*\`, \`/key/*\`, \`/team/*\`, \`/user/*\`, \`/model/*\`, \`/global/*\`, \`/spend/*\`, \`/customer/*\`, \`/health\`, \`/health/readiness\`, \`/metrics\`, \`/organization/*\`, \`/credentials/*\`, \`/budget/*\`, \`/audit/*\`, \`/config/*\`, \`/sso/*\`, \`/routes/*\`, \`/cache/*\`, \`/settings/*\`, \`/tag/*\`, \`/guardrails/*\`, \`/utils/*\`, \`/prompt/*\`, \`/fine_tuning/*\`, \`/eval/*\`, \`/logs/*\`, \`/openapi.json\`, \`/docs\`, \`/redoc\` | Только разрешённые IP/VPN | Basic Auth (Nginx, не пробрасывается в LiteLLM) + \`LITELLM_MASTER_KEY\` / Admin UI login | Администрирование и наблюдаемость |
+| \`/litellm-asset-prefix/*\` | Публичный | Не требуется | Статические ресурсы интерфейса LiteLLM UI |
+| \`/ui/\` (и редирект \`/ui\` → \`/ui/\`) | HTTPS | Basic Auth (Nginx, \`Authorization\` очищается перед прокси) + вход в LiteLLM UI | Веб-интерфейс администратора |
+| \`/management/v1/*\`, \`/api/plugins/*\`, \`/litellm/*\`, \`/v2/*\`, \`/public/*\`, \`/model_group/*\`, \`/model_hub/*\`, \`/provider/*\`, \`/get_image\`, \`/key/*\`, \`/team/*\`, \`/user/*\`, \`/model/*\`, \`/global/*\`, \`/spend/*\`, \`/customer/*\`, \`/health\`, \`/health/readiness\`, \`/metrics\`, \`/organization/*\`, \`/credentials/*\`, \`/budget/*\`, \`/audit/*\`, \`/config/*\`, \`/sso/*\`, \`/routes/*\`, \`/cache/*\`, \`/settings/*\`, \`/tag/*\`, \`/guardrails/*\`, \`/utils/*\`, \`/prompt/*\`, \`/fine_tuning/*\`, \`/eval/*\`, \`/logs/*\`, \`/openapi.json\`, \`/docs\`, \`/redoc\` | Только доверенные IP/VPN (\`${server.adminAllowedIps}\`) | \`Authorization: Bearer <token>\` (Basic Auth отсекается через \`map\`) | Административные API и служебные эндпоинты UI (включая загрузку провайдеров в **Add Model**) |
 | Все остальные пути | Закрыто (\`404\`) | — | Принцип fail-closed |
 
 ## 2. Проверка работоспособности

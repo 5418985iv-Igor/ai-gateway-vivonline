@@ -8,7 +8,9 @@
 | --- | --- | --- | --- |
 | `GET /health/liveliness` | Публичный | Не требуется | Лёгкая проверка активности процесса LiteLLM (без БД и LLM) |
 | `/v1/*` | Публичный (или allowlist IP РФ) | `Authorization: Bearer <virtual_key>` | OpenAI-совместимый API для клиентских приложений |
-| `/ui`, `/v2`, `/login`, `/logout`, `/litellm-asset-prefix/*`, `/_next/*`, `/key/*`, `/team/*`, `/user/*`, `/model/*`, `/global/*`, `/spend/*`, `/customer/*`, `/health`, `/health/readiness`, `/metrics`, `/organization/*`, `/credentials/*`, `/budget/*`, `/audit/*`, `/config/*`, `/sso/*`, `/routes/*`, `/cache/*`, `/settings/*`, `/tag/*`, `/guardrails/*`, `/utils/*`, `/prompt/*`, `/fine_tuning/*`, `/eval/*`, `/logs/*`, `/openapi.json`, `/docs`, `/redoc` | Только разрешённые IP/VPN | Basic Auth (Nginx, не пробрасывается в LiteLLM) + `LITELLM_MASTER_KEY` / Admin UI login | Администрирование и наблюдаемость |
+| `/litellm-asset-prefix/*` | Публичный | Не требуется | Статические ресурсы интерфейса LiteLLM UI |
+| `/ui/` (и редирект `/ui` → `/ui/`) | HTTPS | Basic Auth (Nginx, `Authorization` очищается перед прокси) + вход в LiteLLM UI | Веб-интерфейс администратора |
+| `/management/v1/*`, `/api/plugins/*`, `/litellm/*`, `/v2/*`, `/public/*`, `/model_group/*`, `/model_hub/*`, `/provider/*`, `/get_image`, `/key/*`, `/team/*`, `/user/*`, `/model/*`, `/global/*`, `/spend/*`, `/customer/*`, `/health`, `/health/readiness`, `/metrics`, `/organization/*`, `/credentials/*`, `/budget/*`, `/audit/*`, `/config/*`, `/sso/*`, `/routes/*`, `/cache/*`, `/settings/*`, `/tag/*`, `/guardrails/*`, `/utils/*`, `/prompt/*`, `/fine_tuning/*`, `/eval/*`, `/logs/*`, `/openapi.json`, `/docs`, `/redoc` | Только доверенные IP/VPN (`176.215.1.114`) | `Authorization: Bearer <token>` (Basic Auth отсекается через `map`) | Административные API и служебные эндпоинты UI (включая загрузку провайдеров в **Add Model**) |
 | Все остальные пути | Закрыто (`404`) | — | Принцип fail-closed |
 
 ## 2. Проверка работоспособности
