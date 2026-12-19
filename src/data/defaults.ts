@@ -143,7 +143,7 @@ export const DEFAULT_GATEWAY_STATE: GatewayState = {
       envVar: 'OPENAI_API_KEY',
       apiBase: 'https://api.openai.com/v1',
       enabled: true,
-      description: 'Модели GPT-4o, GPT-4o mini и эмбеддинги с официальным API OpenAI.',
+      description: 'Модели GPT-4o, GPT-4o mini, GPT-6 Luna и эмбеддинги с официальным API OpenAI.',
       models: [
         {
           id: 'oai-4o',
@@ -159,6 +159,14 @@ export const DEFAULT_GATEWAY_STATE: GatewayState = {
           alias: 'gpt-4o-mini',
           label: 'GPT-4o mini',
           contextWindow: '128K',
+          enabled: true,
+        },
+        {
+          id: 'oai-6-luna',
+          modelId: 'openai/gpt-6-luna',
+          alias: 'gpt-6-luna',
+          label: 'GPT-6 Luna',
+          contextWindow: '1.05M',
           enabled: true,
         },
         {

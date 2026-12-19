@@ -540,9 +540,9 @@ ${clientAllowBlock}        limit_req zone=ai_gw_api_limit burst=${server.nginxBu
         proxy_read_timeout 120s;
     }
 
-    # 4. Административные API и служебные эндпоинты UI (включая /public/* для формы Add Model и /get_image для логотипа).
+    # 4. Административные API и служебные эндпоинты UI (включая /public/*, /providers, /get/* для формы Add Model и /get_image для логотипа).
     # Доступ только с доверенного IP; через $ai_gw_upstream_auth передаётся только Authorization: Bearer.
-    location ~ ^/(management/v1|api/plugins|litellm|v2|public|model_group|model_hub|provider|get_image|key|team|user|model|global|spend|customer|health|metrics|organization|credentials|budget|audit|config|sso|routes|cache|settings|tag|guardrails|utils|prompt|fine_tuning|eval|logs|openapi\\.json|docs|redoc)(?:$|/) {
+    location ~ ^/(management/v1|api/plugins|api/capabilities|litellm|v2|public|model_group|model_hub|model_info|model_cost_map|models|provider|providers|get_image|get|reload|access_group|ui_theme_config|key|team|user|model|global|spend|customer|health|metrics|organization|credentials|budget|audit|config|sso|routes|cache|settings|tag|guardrails|utils|prompt|fine_tuning|eval|logs|openapi\\.json|docs|redoc)(?:$|/) {
 ${adminAllowBlock}
         deny all;
 
@@ -1323,7 +1323,7 @@ export function generateIntegrationDoc(state: GatewayState): string {
 | --- | --- | --- | --- | --- | --- |
 ${projectRows || '| — | — | — | — | — | — |'}
 
-Активные внешние провайдеры: **DeepSeek** (\`https://api.deepseek.com\`) и **OpenAI** (\`https://api.openai.com/v1\`, прямые алиасы \`gpt-4o\`, \`gpt-4o-mini\`, \`text-embedding-3-small\`).
+Активные внешние провайдеры: **DeepSeek** (\`https://api.deepseek.com\`) и **OpenAI** (\`https://api.openai.com/v1\`, прямые алиасы \`gpt-4o\`, \`gpt-4o-mini\`, \`gpt-6-luna\`, \`text-embedding-3-small\`).
 
 ## 3. Как подключить новое приложение
 
@@ -1458,7 +1458,7 @@ export function generateApiReferenceDoc(state: GatewayState): string {
 | \`/v1/*\` | Публичный (или allowlist IP РФ) | \`Authorization: Bearer <virtual_key>\` | OpenAI-совместимый API для клиентских приложений |
 | \`/litellm-asset-prefix/*\` | Публичный | Не требуется | Статические ресурсы интерфейса LiteLLM UI |
 | \`/ui/\` (и редирект \`/ui\` → \`/ui/\`) | HTTPS | Basic Auth (Nginx, \`Authorization\` очищается перед прокси) + вход в LiteLLM UI | Веб-интерфейс администратора |
-| \`/management/v1/*\`, \`/api/plugins/*\`, \`/litellm/*\`, \`/v2/*\`, \`/public/*\`, \`/model_group/*\`, \`/model_hub/*\`, \`/provider/*\`, \`/get_image\`, \`/key/*\`, \`/team/*\`, \`/user/*\`, \`/model/*\`, \`/global/*\`, \`/spend/*\`, \`/customer/*\`, \`/health\`, \`/health/readiness\`, \`/metrics\`, \`/organization/*\`, \`/credentials/*\`, \`/budget/*\`, \`/audit/*\`, \`/config/*\`, \`/sso/*\`, \`/routes/*\`, \`/cache/*\`, \`/settings/*\`, \`/tag/*\`, \`/guardrails/*\`, \`/utils/*\`, \`/prompt/*\`, \`/fine_tuning/*\`, \`/eval/*\`, \`/logs/*\`, \`/openapi.json\`, \`/docs\`, \`/redoc\` | Только доверенные IP/VPN (\`${server.adminAllowedIps}\`) | \`Authorization: Bearer <token>\` (Basic Auth отсекается через \`map\`) | Административные API и служебные эндпоинты UI (включая загрузку провайдеров в **Add Model**) |
+| \`/management/v1/*\`, \`/api/plugins/*\`, \`/api/capabilities\`, \`/litellm/*\`, \`/v2/*\`, \`/public/*\`, \`/model_group/*\`, \`/model_hub/*\`, \`/model_info\`, \`/model_cost_map\`, \`/models\`, \`/provider/*\`, \`/providers/*\`, \`/get_image\`, \`/get/*\`, \`/reload/*\`, \`/access_group/*\`, \`/ui_theme_config\`, \`/key/*\`, \`/team/*\`, \`/user/*\`, \`/model/*\`, \`/global/*\`, \`/spend/*\`, \`/customer/*\`, \`/health\`, \`/health/readiness\`, \`/metrics\`, \`/organization/*\`, \`/credentials/*\`, \`/budget/*\`, \`/audit/*\`, \`/config/*\`, \`/sso/*\`, \`/routes/*\`, \`/cache/*\`, \`/settings/*\`, \`/tag/*\`, \`/guardrails/*\`, \`/utils/*\`, \`/prompt/*\`, \`/fine_tuning/*\`, \`/eval/*\`, \`/logs/*\`, \`/openapi.json\`, \`/docs\`, \`/redoc\` | Только доверенные IP/VPN (\`${server.adminAllowedIps}\`) | \`Authorization: Bearer <token>\` (Basic Auth отсекается через \`map\`) | Административные API и служебные эндпоинты UI (включая загрузку провайдеров в **Add Model**) |
 | Все остальные пути | Закрыто (\`404\`) | — | Принцип fail-closed |
 
 ## 2. Проверка работоспособности

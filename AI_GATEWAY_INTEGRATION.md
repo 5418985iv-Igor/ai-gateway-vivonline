@@ -18,7 +18,7 @@
 | Документы | `corp-documents` | `documents-model` | `deepseek/deepseek-chat` | $100 / 30d | 90 / 200,000 |
 | Аналитика | `corp-analytics` | `analytics-model` | `deepseek/deepseek-reasoner` | $150 / 30d | 40 / 150,000 |
 
-Активные внешние провайдеры: **DeepSeek** (`https://api.deepseek.com`) и **OpenAI** (`https://api.openai.com/v1`, прямые алиасы `gpt-4o`, `gpt-4o-mini`, `text-embedding-3-small`).
+Активные внешние провайдеры: **DeepSeek** (`https://api.deepseek.com`) и **OpenAI** (`https://api.openai.com/v1`, прямые алиасы `gpt-4o`, `gpt-4o-mini`, `gpt-6-luna`, `text-embedding-3-small`).
 
 ## 3. Как подключить новое приложение
 
