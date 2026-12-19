@@ -57,6 +57,7 @@ services:
       - "127.0.0.1:${LITELLM_HOST_PORT:-4000}:4000"
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-litellm}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-litellm}
+      PROXY_BASE_URL: ${PROXY_BASE_URL}
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?Задайте LITELLM_MASTER_KEY в .env}
       LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?Задайте LITELLM_SALT_KEY в .env}
       STORE_MODEL_IN_DB: "True"
@@ -89,7 +90,7 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "2.0"
+          cpus: "1.0"
           memory: 2G
     logging:
       driver: "json-file"

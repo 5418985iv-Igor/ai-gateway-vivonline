@@ -21,7 +21,8 @@
 - `vivonline-ai-gateway` — отдельное имя Docker Compose стека; все команды ограничены `-p vivonline-ai-gateway -f docker-compose.yml`.
 - `vivonline_ai_gateway_internal` (`internal: true`) — изолированная сеть для PostgreSQL без интернета и без проброшенных портов.
 - `vivonline_ai_gateway_egress` — сеть исходящих HTTPS-запросов LiteLLM к провайдерам (DeepSeek, OpenAI и др.).
-- `127.0.0.1:4000` — LiteLLM Proxy слушает только loopback; внешний доступ — только через Nginx HTTPS.
+- `127.0.0.1:4000` — LiteLLM Proxy слушает только loopback (лимит `cpus: "1.0"`, `memory: 2G`, передаётся `PROXY_BASE_URL`); внешний доступ — только через Nginx HTTPS.
+- В Nginx заголовок `Authorization` фильтруется через `map $http_authorization $ai_gw_upstream_auth`: в LiteLLM передаётся только `Bearer`, а учётные данные Basic Auth Nginx не пробрасываются upstream.
 - `healthcheck` проверяет основной процесс `http://127.0.0.1:4000/health/liveliness` (переменные `SEPARATE_HEALTH_APP` и `SEPARATE_HEALTH_PORT` не используются, чтобы исключить ложный `200 OK` при зависании основного процесса).
 
 ## 3. Предварительная проверка сервера (только чтение)
@@ -52,7 +53,7 @@ echo "sk-$(openssl rand -hex 24)" # LITELLM_MASTER_KEY
 echo "sk-$(openssl rand -hex 24)" # LITELLM_SALT_KEY (не менять после первого запуска!)
 ```
 
-Заполните `DEEPSEEK_API_KEY` и/или `OPENAI_API_KEY` в `.env`. **Не устанавливайте** `LITELLM_LOG=DEBUG` в продакшене. Никогда не коммитьте `.env` в Git.
+Заполните `PROXY_BASE_URL` (например, `https://ai-gateway.vivonline.ru`), `DEEPSEEK_API_KEY` и/или `OPENAI_API_KEY` в `.env`. **Не устанавливайте** `LITELLM_LOG=DEBUG` в продакшене. Никогда не коммитьте `.env` в Git.
 
 ## 5. Запуск Docker-стека
 

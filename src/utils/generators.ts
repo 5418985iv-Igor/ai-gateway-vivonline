@@ -91,6 +91,7 @@ services:
       - "127.0.0.1:\${LITELLM_HOST_PORT:-${server.hostPort}}:4000"
     environment:
       DATABASE_URL: postgresql://\${POSTGRES_USER:-litellm}:\${POSTGRES_PASSWORD}@postgres:5432/\${POSTGRES_DB:-litellm}
+      PROXY_BASE_URL: \${PROXY_BASE_URL}
       LITELLM_MASTER_KEY: \${LITELLM_MASTER_KEY:?Задайте LITELLM_MASTER_KEY в .env}
       LITELLM_SALT_KEY: \${LITELLM_SALT_KEY:?Задайте LITELLM_SALT_KEY в .env}
       STORE_MODEL_IN_DB: "True"
@@ -122,7 +123,7 @@ ${providerEnvLines}
     deploy:
       resources:
         limits:
-          cpus: "2.0"
+          cpus: "1.0"
           memory: 2G
     logging:
       driver: "json-file"
@@ -302,6 +303,7 @@ export function generateEnvExample(state: GatewayState): string {
 # Целевая версия LiteLLM: ${server.litellmImageTag}
 
 # === Сеть и сервис (изолировано от остальных контейнеров на ${server.serverIp}) ===
+PROXY_BASE_URL=https://${server.domain}
 LITELLM_HOST_PORT=${server.hostPort}
 LITELLM_WORKERS=${server.workers}
 # Допустимые значения: ERROR или WARNING (не включайте DEBUG в продакшене!)
@@ -397,6 +399,13 @@ map $http_upgrade $ai_gw_connection_upgrade {
     ''      '';
 }
 
+# Защита от конфликта/утечки Nginx Basic Auth:
+# в LiteLLM передаётся только Authorization: Bearer ...; заголовок Basic Auth очищается.
+map $http_authorization $ai_gw_upstream_auth {
+    default "";
+    ~*^Bearer\\s+ $http_authorization;
+}
+
 # Безопасный формат логов:
 # - $uri НЕ включает query string ($args / $request_uri), чтобы секреты в URL не попали в журнал
 # - НЕ записываются заголовки Authorization, Cookie, X-API-Key и тела запросов/ответов
@@ -482,7 +491,10 @@ ${clientAllowBlock}        limit_req zone=ai_gw_api_limit burst=${server.nginxBu
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Port $server_port;
         proxy_set_header X-Request-ID $request_id;
+        proxy_set_header Authorization $ai_gw_upstream_auth;
         proxy_set_header Connection "";
 
         # Критично для потокового вывода (SSE / stream: true)
@@ -497,9 +509,11 @@ ${clientAllowBlock}        limit_req zone=ai_gw_api_limit burst=${server.nginxBu
 
     # 3. Защищённая административная панель и служебные маршруты управления
     # Доступ ТОЛЬКО с разрешённых IP/VPN + Basic Auth поверх авторизации LiteLLM.
+    # Заголовок Authorization проходит через $ai_gw_upstream_auth: Basic Auth от Nginx не передаётся в LiteLLM,
+    # а Bearer-токен (если используется) сохраняется.
     # Примечание: /health/liveliness перехватывается точным правилом выше и доступен без авторизации;
     # /health/readiness и /health намеренно остаются закрытыми.
-    location ~ ^/(ui|key|team|user|model|global|spend|customer|health|metrics|organization|credentials|budget|audit|config|sso|routes|cache|settings|tag|guardrails|utils|prompt|fine_tuning|eval|logs|openapi\\.json|docs|redoc)(?:$|/) {
+    location ~ ^/(ui|v2|login|logout|litellm-asset-prefix|_next|key|team|user|model|global|spend|customer|health|metrics|organization|credentials|budget|audit|config|sso|routes|cache|settings|tag|guardrails|utils|prompt|fine_tuning|eval|logs|openapi\\.json|docs|redoc)(?:$|/) {
 ${adminAllowBlock}
         deny all;
 ${basicAuthBlock}
@@ -512,6 +526,10 @@ ${basicAuthBlock}
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Port $server_port;
+        proxy_set_header X-Request-ID $request_id;
+        proxy_set_header Authorization $ai_gw_upstream_auth;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection $ai_gw_connection_upgrade;
 
@@ -1409,7 +1427,7 @@ export function generateApiReferenceDoc(state: GatewayState): string {
 | --- | --- | --- | --- |
 | \`GET /health/liveliness\` | Публичный | Не требуется | Лёгкая проверка активности процесса LiteLLM (без БД и LLM) |
 | \`/v1/*\` | Публичный (или allowlist IP РФ) | \`Authorization: Bearer <virtual_key>\` | OpenAI-совместимый API для клиентских приложений |
-| \`/ui\`, \`/key/*\`, \`/team/*\`, \`/user/*\`, \`/model/*\`, \`/global/*\`, \`/spend/*\`, \`/customer/*\`, \`/health\`, \`/health/readiness\`, \`/metrics\`, \`/organization/*\`, \`/credentials/*\`, \`/budget/*\`, \`/audit/*\`, \`/config/*\`, \`/sso/*\`, \`/routes/*\`, \`/cache/*\`, \`/settings/*\`, \`/tag/*\`, \`/guardrails/*\`, \`/utils/*\`, \`/prompt/*\`, \`/fine_tuning/*\`, \`/eval/*\`, \`/logs/*\`, \`/openapi.json\`, \`/docs\`, \`/redoc\` | Только разрешённые IP/VPN | Basic Auth (Nginx) + \`LITELLM_MASTER_KEY\` / Admin UI login | Администрирование и наблюдаемость |
+| \`/ui\`, \`/v2\`, \`/login\`, \`/logout\`, \`/litellm-asset-prefix/*\`, \`/_next/*\`, \`/key/*\`, \`/team/*\`, \`/user/*\`, \`/model/*\`, \`/global/*\`, \`/spend/*\`, \`/customer/*\`, \`/health\`, \`/health/readiness\`, \`/metrics\`, \`/organization/*\`, \`/credentials/*\`, \`/budget/*\`, \`/audit/*\`, \`/config/*\`, \`/sso/*\`, \`/routes/*\`, \`/cache/*\`, \`/settings/*\`, \`/tag/*\`, \`/guardrails/*\`, \`/utils/*\`, \`/prompt/*\`, \`/fine_tuning/*\`, \`/eval/*\`, \`/logs/*\`, \`/openapi.json\`, \`/docs\`, \`/redoc\` | Только разрешённые IP/VPN | Basic Auth (Nginx, не пробрасывается в LiteLLM) + \`LITELLM_MASTER_KEY\` / Admin UI login | Администрирование и наблюдаемость |
 | Все остальные пути | Закрыто (\`404\`) | — | Принцип fail-closed |
 
 ## 2. Проверка работоспособности
@@ -1521,7 +1539,8 @@ export function generateReadme(state: GatewayState): string {
 - \`${stackName}\` — отдельное имя Docker Compose стека; все команды ограничены \`-p ${stackName} -f docker-compose.yml\`.
 - \`${stackName.replace(/-/g, '_')}_internal\` (\`internal: true\`) — изолированная сеть для PostgreSQL без интернета и без проброшенных портов.
 - \`${stackName.replace(/-/g, '_')}_egress\` — сеть исходящих HTTPS-запросов LiteLLM к провайдерам (DeepSeek, OpenAI и др.).
-- \`127.0.0.1:${server.hostPort}\` — LiteLLM Proxy слушает только loopback; внешний доступ — только через Nginx HTTPS.
+- \`127.0.0.1:${server.hostPort}\` — LiteLLM Proxy слушает только loopback (лимит \`cpus: "1.0"\`, \`memory: 2G\`, передаётся \`PROXY_BASE_URL\`); внешний доступ — только через Nginx HTTPS.
+- В Nginx заголовок \`Authorization\` фильтруется через \`map $http_authorization $ai_gw_upstream_auth\`: в LiteLLM передаётся только \`Bearer\`, а учётные данные Basic Auth Nginx не пробрасываются upstream.
 - \`healthcheck\` проверяет основной процесс \`http://127.0.0.1:4000/health/liveliness\` (переменные \`SEPARATE_HEALTH_APP\` и \`SEPARATE_HEALTH_PORT\` не используются, чтобы исключить ложный \`200 OK\` при зависании основного процесса).
 
 ## 3. Предварительная проверка сервера (только чтение)
@@ -1552,7 +1571,7 @@ echo "sk-$(openssl rand -hex 24)" # LITELLM_MASTER_KEY
 echo "sk-$(openssl rand -hex 24)" # LITELLM_SALT_KEY (не менять после первого запуска!)
 \`\`\`
 
-Заполните \`DEEPSEEK_API_KEY\` и/или \`OPENAI_API_KEY\` в \`.env\`. **Не устанавливайте** \`LITELLM_LOG=DEBUG\` в продакшене. Никогда не коммитьте \`.env\` в Git.
+Заполните \`PROXY_BASE_URL\` (например, \`https://${server.domain}\`), \`DEEPSEEK_API_KEY\` и/или \`OPENAI_API_KEY\` в \`.env\`. **Не устанавливайте** \`LITELLM_LOG=DEBUG\` в продакшене. Никогда не коммитьте \`.env\` в Git.
 
 ## 5. Запуск Docker-стека
 

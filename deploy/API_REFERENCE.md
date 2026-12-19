@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | `GET /health/liveliness` | Публичный | Не требуется | Лёгкая проверка активности процесса LiteLLM (без БД и LLM) |
 | `/v1/*` | Публичный (или allowlist IP РФ) | `Authorization: Bearer <virtual_key>` | OpenAI-совместимый API для клиентских приложений |
-| `/ui`, `/key/*`, `/team/*`, `/user/*`, `/model/*`, `/global/*`, `/spend/*`, `/customer/*`, `/health`, `/health/readiness`, `/metrics`, `/organization/*`, `/credentials/*`, `/budget/*`, `/audit/*`, `/config/*`, `/sso/*`, `/routes/*`, `/cache/*`, `/settings/*`, `/tag/*`, `/guardrails/*`, `/utils/*`, `/prompt/*`, `/fine_tuning/*`, `/eval/*`, `/logs/*`, `/openapi.json`, `/docs`, `/redoc` | Только разрешённые IP/VPN | Basic Auth (Nginx) + `LITELLM_MASTER_KEY` / Admin UI login | Администрирование и наблюдаемость |
+| `/ui`, `/v2`, `/login`, `/logout`, `/litellm-asset-prefix/*`, `/_next/*`, `/key/*`, `/team/*`, `/user/*`, `/model/*`, `/global/*`, `/spend/*`, `/customer/*`, `/health`, `/health/readiness`, `/metrics`, `/organization/*`, `/credentials/*`, `/budget/*`, `/audit/*`, `/config/*`, `/sso/*`, `/routes/*`, `/cache/*`, `/settings/*`, `/tag/*`, `/guardrails/*`, `/utils/*`, `/prompt/*`, `/fine_tuning/*`, `/eval/*`, `/logs/*`, `/openapi.json`, `/docs`, `/redoc` | Только разрешённые IP/VPN | Basic Auth (Nginx, не пробрасывается в LiteLLM) + `LITELLM_MASTER_KEY` / Admin UI login | Администрирование и наблюдаемость |
 | Все остальные пути | Закрыто (`404`) | — | Принцип fail-closed |
 
 ## 2. Проверка работоспособности
